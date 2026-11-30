@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Button from "../../components/Button";
+import TypedText from "../../components/TypedText";
 import type { ColorStatus } from "../../game/colors";
 import { padDay } from "../../game/rules";
 import {
@@ -15,13 +16,15 @@ import {
   type Outcome,
 } from "../../game/events";
 import { loadSettings } from "../../game/settings";
-import { SUPPLY_IDS, SUPPLY_INFO } from "../../game/supplies";
+import { SUPPLY_IDS, formatAmount } from "../../game/supplies";
 import { EVERYONE, STATUS_COLOR, firstNameByRole, type Survivor } from "../../game/survivors";
 import Modal, { BODY, BUTTON, NOTE_TEXT } from "./Modal";
 import { CHIP_TONE, FILL_TONE, TEXT_TONE } from "./tones";
+import { useShortcuts } from "./useShortcuts";
 
 const LETTERS = ["A", "B", "C", "D"];
 const SMALL_LABEL = "font-label text-[length:calc(11*var(--t))] tracking-[0.1em] text-muted";
+const KBD = "rounded-[3px] border border-line px-5 py-1 font-label text-[length:calc(11*var(--t))]";
 
 type Effect = { tone: ColorStatus; text: string };
 
@@ -34,7 +37,7 @@ function describeEffects(effects: Effects, survivors: Survivor[]): Effect[] {
     if (!change) continue;
     list.push({
       tone: change > 0 ? "green" : "red",
-      text: `${change > 0 ? "+" : "−"}${Math.abs(change)} ${SUPPLY_INFO[id].unit}`,
+      text: `${change > 0 ? "+" : "−"}${formatAmount(id, Math.abs(change))}`,
     });
   }
 
@@ -69,7 +72,9 @@ function Chips({ effects }: { effects: Effect[] }) {
 }
 
 // A bar split into the chance of each outcome, with the percentages underneath
-function Odds({ outcomes }: { outcomes: Outcome[] }) {
+function Odds({ outcomes: all }: { outcomes: Outcome[] }) {
+  // The lead's bonus can take an outcome's chance down to zero; leave those out
+  const outcomes = all.filter((o) => o.chance > 0);
   if (outcomes.length === 1) {
     return <span className={`${NOTE_TEXT} text-[length:calc(12*var(--t))]`}>Certain outcome</span>;
   }
@@ -101,6 +106,8 @@ type EventModalProps = {
   continueLabel: string;
   onChoose: (choice: Choice) => void;
   onContinue: () => void;
+  onClose: () => void;
+  hidden: boolean;
 };
 
 export default function EventModal({
@@ -111,21 +118,43 @@ export default function EventModal({
   continueLabel,
   onChoose,
   onContinue,
+  onClose,
+  hidden,
 }: EventModalProps) {
   const [confirmFirst] = useState(() => loadSettings().confirmDecisions === "On");
   const [selected, setSelected] = useState<number | null>(null);
+  const confirmRef = useRef<HTMLButtonElement>(null);
   const dayLabel = `DAY ${padDay(day)}`;
+
+  function pick(i: number) {
+    if (!isAvailable(event.choices[i], survivors)) return;
+    if (!confirmFirst) return onChoose(event.choices[i]);
+    setSelected(i);
+  }
+
+  // Picking a choice moves focus to Confirm (once it's enabled), so Enter or Space commits to it
+  useEffect(() => {
+    if (selected !== null) confirmRef.current?.focus();
+  }, [selected]);
+
+  // 1–4 or A–D pick a choice, matching the letters on the cards
+  const keys: Record<string, () => void> = {};
+  event.choices.forEach((_, i) => {
+    keys[String(i + 1)] = () => pick(i);
+    keys[LETTERS[i].toLowerCase()] = () => pick(i);
+  });
+  useShortcuts(keys, !result && !hidden);
 
   if (result) {
     const kind = OUTCOME_KIND[result.outcome.kind];
     return (
-      <Modal minimizable width={640} label={`${dayLabel} · OUTCOME`} title={result.choice.title}>
+      <Modal onClose={onClose} hidden={hidden} width={640} label={`${dayLabel} · OUTCOME`} title={result.choice.title}>
         <span
           className={`self-start rounded-[3px] border px-[0.8em] py-[0.3em] font-label text-[length:calc(13*var(--t))] tracking-[0.14em] ${CHIP_TONE[kind.tone]}`}
         >
           {kind.label.toUpperCase()}
         </span>
-        <p className={BODY}>{result.outcome.text}</p>
+        <TypedText className={BODY} text={result.outcome.text} />
         <Chips effects={describeEffects(totalEffects(result.choice, result.outcome), survivors)} />
         <div className="flex justify-end border-t border-line pt-18">
           <Button variant="primary" className={BUTTON} autoFocus onClick={onContinue}>
@@ -137,8 +166,8 @@ export default function EventModal({
   }
 
   return (
-    <Modal minimizable width={1000} label={`${dayLabel} · EVENT`} title={event.title}>
-      <p className={`${BODY} max-w-[60em]`}>{event.story}</p>
+    <Modal onClose={onClose} hidden={hidden} width={1000} label={`${dayLabel} · EVENT`} title={event.title}>
+      <TypedText className={`${BODY} max-w-[60em]`} text={event.story} />
 
       <div className="grid auto-cols-fr grid-flow-col gap-12 narrow:grid-flow-row">
         {event.choices.map((choice, i) => {
@@ -158,7 +187,8 @@ export default function EventModal({
                     ? "cursor-pointer border-blood bg-blood/10"
                     : "cursor-pointer border-line hover:border-muted"
               }`}
-              onClick={() => (confirmFirst ? setSelected(i) : onChoose(choice))}
+              aria-keyshortcuts={`${i + 1} ${LETTERS[i]}`}
+              onClick={() => pick(i)}
             >
               <div className="flex items-center gap-10">
                 <span
@@ -200,9 +230,21 @@ export default function EventModal({
       </div>
 
       <div className="flex items-center justify-between gap-16 border-t border-line pt-18">
-        <span className="text-[length:calc(14*var(--t))] text-amber">Choices can’t be undone. Luck decides the rest.</span>
+        <div className="flex flex-col gap-4">
+          <span className="text-[length:calc(14*var(--t))] text-amber">Choices can’t be undone. Luck decides the rest.</span>
+          {/* Touch screens have no keyboard, so the hint only shows with a mouse */}
+          <span className="flex items-center gap-6 text-[length:calc(13*var(--t))] text-muted pointer-coarse:hidden">
+            Press <kbd className={KBD}>1</kbd>–<kbd className={KBD}>{event.choices.length}</kbd> to pick
+            {confirmFirst && (
+              <>
+                , <kbd className={KBD}>Enter</kbd> to confirm
+              </>
+            )}
+          </span>
+        </div>
         {confirmFirst && (
           <Button
+            ref={confirmRef}
             variant="primary"
             className={`${BUTTON} disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:brightness-100`}
             disabled={selected === null}

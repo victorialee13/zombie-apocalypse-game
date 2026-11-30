@@ -25,11 +25,11 @@ export default function SettingsPage({ onBack }: SettingsPageProps) {
 
   useEffect(() => {
     setSettings(loadSettings());
-    // Leaving without Apply puts the saved brightness and volume back
+    // Leaving without Apply puts the saved brightness, text size and volume back
     return () => applySettings(loadSettings());
   }, []);
 
-  // Preview brightness and volume changes live
+  // Preview brightness, text size and volume changes live
   useEffect(() => {
     applySettings(settings);
   }, [settings]);
@@ -105,11 +105,13 @@ export default function SettingsPage({ onBack }: SettingsPageProps) {
         </Panel>
 
         <Panel title="Gameplay">
+          {choices("Text speed", "textSpeed", ["Slow", "Normal", "Instant"])}
           {choices("Confirm decisions", "confirmDecisions", ["Off", "On"])}
         </Panel>
 
         <Panel title="Display & Access">
           {slider("Brightness", "brightness")}
+          {choices("Text size", "textSize", ["Small", "Medium", "Large"])}
           {choices("Jumpscares", "jumpscares", ["Off", "On"])}
           <div className="-mt-2 flex items-center justify-between gap-4">
             <p className="text-sm/[normal] text-muted">

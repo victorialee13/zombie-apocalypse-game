@@ -1,14 +1,16 @@
 import Button from "../components/Button";
+import FullscreenButton from "../components/FullscreenButton";
 
 const CREDITS = ["Soliday Ek", "Victoria Lee", "Andrei Piliguzov", "Ethan Chao"];
 
 export default function LandingPage() {
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center bg-vignette px-6 py-12 [@media(max-height:500px)]:py-4">
+    <main className="relative flex min-h-dvh flex-col items-center justify-center bg-vignette px-6 py-12 [@media(max-height:500px)]:py-4">
+      {/* p-2.5 pads the 24px icon out to a 44px tap target */}
+      <FullscreenButton className="absolute top-4 right-4 size-11 p-2.5" />
       {/* Shrinks with the window's width or height, so the buttons stay on screen when a phone is sideways */}
       <h1 className="mb-[22px] text-center font-display text-[length:min(172px,17vw,17dvh)] leading-[0.88] uppercase">
-        <span className="block">Zombie</span>
-        <span className="block">Apocalypse</span>
+        <span className="block">Station 4</span>
       </h1>
 
       {/* How to Play replays the dashboard tutorial. Continue opens the dashboard until saving exists */}

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Bellefair, Freckle_Face, Share_Tech_Mono, Varela_Round } from "next/font/google";
 import type { ReactNode } from "react";
 import BrightnessSync from "../components/BrightnessSync";
+import FullscreenShortcut from "../components/FullscreenShortcut";
 import MusicSync from "../components/MusicSync";
 import "./globals.css";
 
@@ -11,7 +12,7 @@ const shareTechMono = Share_Tech_Mono({ weight: "400", subsets: ["latin"], varia
 const varelaRound = Varela_Round({ weight: "400", subsets: ["latin"], variable: "--font-varela-round" });
 
 export const metadata: Metadata = {
-  title: "Zombie Apocalypse Game",
+  title: "Station 4",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
@@ -22,6 +23,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body>
         <BrightnessSync />
         <MusicSync />
+        <FullscreenShortcut />
         {children}
       </body>
     </html>

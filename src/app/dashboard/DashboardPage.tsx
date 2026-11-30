@@ -2,12 +2,15 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import Button from "../../components/Button";
+import FullscreenButton from "../../components/FullscreenButton";
 import Jumpscare from "../../components/Jumpscare";
 import type { ColorStatus } from "../../game/colors";
+import { hordeFor } from "../../game/night";
 import { TOTAL_DAYS, padDay } from "../../game/rules";
 import {
   SUPPLY_IDS,
   SUPPLY_INFO,
+  formatAmount,
   isLow,
   usageAmount,
   type SupplyId,
@@ -34,10 +37,11 @@ function percent(value: number, max: number) {
   return Math.max(0, Math.min(100, (value / max) * 100));
 }
 
-function describeSupply(id: SupplyId, amount: number, aliveCount: number) {
+function describeSupply(id: SupplyId, amount: number, aliveCount: number, day: number) {
   const info = SUPPLY_INFO[id];
   const low = isLow(id, amount);
-  const perUse = usageAmount(id, aliveCount);
+  // The horde grows nightly, so ammo shows what tonight's raid will take
+  const perUse = id === "ammo" ? hordeFor(day).ammo : usageAmount(id, aliveCount);
   const per = info.usage.per;
   const color: ColorStatus = low ? "red" : info.color;
 
@@ -51,7 +55,7 @@ function describeSupply(id: SupplyId, amount: number, aliveCount: number) {
 
   return {
     name: info.name,
-    amountText: `${amount} ${info.unit}`,
+    amountText: formatAmount(id, amount),
     color,
     fill: percent(amount, info.capacity),
     note,
@@ -90,11 +94,20 @@ type DashboardPageProps = {
   supplies: Supplies;
   survivors: Survivor[];
   onBeginDay?: () => void;
+  beginLabel?: string; // becomes "Continue Day" while the day's card is closed
   scares?: boolean; // the player is picking an option, so a jumpscare may happen (never while paused)
   children?: ReactNode; // overlays like the day's event, rendered inside so they share the screen's scale
 };
 
-export default function DashboardPage({ day, supplies, survivors, onBeginDay, scares, children }: DashboardPageProps) {
+export default function DashboardPage({
+  day,
+  supplies,
+  survivors,
+  onBeginDay,
+  beginLabel = "Begin Day",
+  scares,
+  children,
+}: DashboardPageProps) {
   const [paused, setPaused] = useState(false);
   // Bumped by the pause menu's How to Play to replay the tutorial without leaving the run
   const [tutorialRuns, setTutorialRuns] = useState(0);
@@ -137,6 +150,7 @@ export default function DashboardPage({ day, supplies, survivors, onBeginDay, sc
             </div>
             <Bar value={percent(alive.length, survivors.length)} tone="green" />
           </div>
+          <FullscreenButton className="relative size-26 shrink-0 after:absolute after:-inset-10 compact:size-20 compact:after:-inset-12" />
           <button
             aria-label="Pause menu"
             title="Pause (Esc)"
@@ -156,7 +170,7 @@ export default function DashboardPage({ day, supplies, survivors, onBeginDay, sc
           <h2 className={HEADING}>Supplies</h2>
           <div className="flex flex-col gap-11 compact:grid compact:grid-cols-4 compact:gap-8 narrow:grid-cols-2">
             {SUPPLY_IDS.map((id) => {
-              const supply = describeSupply(id, supplies[id], alive.length);
+              const supply = describeSupply(id, supplies[id], alive.length, day);
               return (
                 <div
                   key={id}
@@ -252,8 +266,10 @@ export default function DashboardPage({ day, supplies, survivors, onBeginDay, sc
           className="block min-h-0 min-w-[10em] px-[1.1em] py-[0.64em] text-[length:calc(23*var(--u))] compact:text-[length:calc(18*var(--u))] narrow:w-full"
           onClick={onBeginDay}
           data-tour="begin-day"
+          title={`${beginLabel} (Enter)`}
+          aria-keyshortcuts="Enter"
         >
-          Begin Day&nbsp;&nbsp;→
+          {beginLabel}&nbsp;&nbsp;→
         </Button>
       </footer>
 

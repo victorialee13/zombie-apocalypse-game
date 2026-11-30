@@ -11,7 +11,7 @@ import {
   type DayEvent,
   type OutcomeKind,
 } from "../../game/events";
-import { resolveNight, type ReportLine } from "../../game/night";
+import { needsRationing, resolveNight, type RationPlan, type ReportLine } from "../../game/night";
 import { TOTAL_DAYS, padDay } from "../../game/rules";
 import { STARTING_SUPPLIES, type Supplies } from "../../game/supplies";
 import { STARTING_SURVIVORS, isAlive, type Survivor } from "../../game/survivors";
@@ -19,12 +19,15 @@ import DashboardPage from "./DashboardPage";
 import EndScreen from "./EndScreen";
 import EventModal, { type EventResult } from "./EventModal";
 import NightModal from "./NightModal";
+import RationModal from "./RationModal";
+import { useShortcuts } from "./useShortcuts";
 
-// Each day goes dashboard → event (pick a choice, luck decides how it goes) → night report → the next day,
-// until everyone is dead or the last night is over
+// Each day goes dashboard → event (pick a choice, luck decides how it goes) → rations if stores run short
+// → night report → the next day, until everyone is dead or the last night is over
 type Phase =
   | { kind: "dashboard" }
   | { kind: "event"; event: DayEvent; result: EventResult | null }
+  | { kind: "ration" }
   | { kind: "night"; before: Supplies; report: ReportLine[] }
   | { kind: "end"; won: boolean };
 
@@ -37,8 +40,11 @@ export default function Dashboard() {
   const [phase, setPhase] = useState<Phase>({ kind: "dashboard" });
   const [seenEvents, setSeenEvents] = useState<string[]>([]);
   const [results, setResults] = useState<OutcomeKind[]>([]);
+  // The event and ration cards can be closed to check the dashboard; its main button reopens them
+  const [cardClosed, setCardClosed] = useState(false);
 
   function beginDay() {
+    if (cardClosed) return setCardClosed(false);
     if (phase.kind !== "dashboard") return;
     const event = eventForDay(day, survivors, seenEvents);
     // Days without an event go straight to the night
@@ -58,7 +64,12 @@ export default function Dashboard() {
 
   function nightFalls() {
     if (!anyoneAlive(survivors)) return setPhase({ kind: "end", won: false });
-    const night = resolveNight(supplies, survivors);
+    if (needsRationing(supplies, survivors)) return setPhase({ kind: "ration" });
+    resolve();
+  }
+
+  function resolve(plan?: RationPlan) {
+    const night = resolveNight(day, supplies, survivors, plan);
     setPhase({ kind: "night", before: supplies, report: night.report });
     setSupplies(night.supplies);
     setSurvivors(night.survivors);
@@ -81,7 +92,11 @@ export default function Dashboard() {
     setPhase({ kind: "dashboard" });
   }
 
+  // Enter begins the day (or reopens a closed card) from the dashboard; each overlay handles its own keys
+  useShortcuts({ enter: beginDay }, phase.kind === "dashboard" || cardClosed);
+
   const gameOver = !anyoneAlive(survivors) || day >= TOTAL_DAYS;
+  const closeCard = () => setCardClosed(true);
 
   return (
     <DashboardPage
@@ -89,10 +104,13 @@ export default function Dashboard() {
       supplies={supplies}
       survivors={survivors}
       onBeginDay={beginDay}
-      scares={phase.kind === "event" && !phase.result}
+      beginLabel={cardClosed ? "Continue Day" : "Begin Day"}
+      scares={phase.kind === "event" && !phase.result && !cardClosed}
     >
       {phase.kind === "event" && (
         <EventModal
+          hidden={cardClosed}
+          onClose={closeCard}
           day={day}
           event={phase.event}
           survivors={survivors}
@@ -100,6 +118,16 @@ export default function Dashboard() {
           continueLabel={anyoneAlive(survivors) ? "Night falls" : "See how it ended"}
           onChoose={(choice) => choose(phase.event, choice)}
           onContinue={nightFalls}
+        />
+      )}
+      {phase.kind === "ration" && (
+        <RationModal
+          day={day}
+          supplies={supplies}
+          survivors={survivors}
+          onConfirm={resolve}
+          onClose={closeCard}
+          hidden={cardClosed}
         />
       )}
       {phase.kind === "night" && (
