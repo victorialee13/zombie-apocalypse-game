@@ -47,7 +47,12 @@ export function clampHealth(health: number) {
   return Math.max(0, Math.min(100, health));
 }
 
+export function firstName(survivor: Survivor) {
+  return survivor.name.split(" ")[0];
+}
+
 // Story text refers to survivors by role, so it keeps working if the roster changes
 export function firstNameByRole(survivors: Survivor[], role: string) {
-  return survivors.find((s) => s.role === role)?.name.split(" ")[0] ?? `the ${role.toLowerCase()}`;
+  const survivor = survivors.find((s) => s.role === role);
+  return survivor ? firstName(survivor) : `the ${role.toLowerCase()}`;
 }

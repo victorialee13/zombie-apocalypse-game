@@ -73,9 +73,15 @@
 }
 
 @layer base {
+  /* Brightness lives on html, not body: a filter anywhere else pins fixed overlays (like the
+     corner zombie) to the bottom of the page instead of the screen. The root element is exempt. */
+  html {
+    @apply bg-bg;
+    filter: brightness(var(--brightness, 1));
+  }
+
   body {
     @apply bg-bg font-body text-fg;
     line-height: normal;
-    filter: brightness(var(--brightness, 1));
   }
 }

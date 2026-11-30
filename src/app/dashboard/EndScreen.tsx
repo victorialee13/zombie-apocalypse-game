@@ -1,7 +1,7 @@
 import Button from "../../components/Button";
 import type { ColorStatus } from "../../game/colors";
 import type { OutcomeKind } from "../../game/events";
-import { TOTAL_DAYS } from "../../game/rules";
+import { TOTAL_DAYS, padDay } from "../../game/rules";
 import { isAlive, type Survivor } from "../../game/survivors";
 import Modal, { BODY, BUTTON, NOTE_TEXT } from "./Modal";
 import { CHIP_TONE, TEXT_TONE } from "./tones";
@@ -38,7 +38,7 @@ export default function EndScreen({ won, day, survivors, results, onPlayAgain }:
   return (
     <Modal
       width={640}
-      label={won ? `DAY ${String(TOTAL_DAYS).padStart(2, "0")} · DAWN` : `DAY ${String(day).padStart(2, "0")} · THE END`}
+      label={won ? `DAY ${padDay(TOTAL_DAYS)} · DAWN` : `DAY ${padDay(day)} · THE END`}
       title={won ? "You survived" : "The shelter has fallen"}
     >
       <p className={BODY}>

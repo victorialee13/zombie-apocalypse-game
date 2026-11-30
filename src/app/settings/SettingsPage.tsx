@@ -5,14 +5,7 @@ import Button from "../../components/Button";
 import { ZombieScare, scareMode, type ScareMode } from "../../components/Jumpscare";
 import Panel from "../../components/Panel";
 import { playScream } from "../../game/jumpscare";
-import { applyMusicVolume } from "../../game/music";
-import {
-  DEFAULT_SETTINGS,
-  applyBrightness,
-  loadSettings,
-  saveSettings,
-  type Settings,
-} from "../../game/settings";
+import { DEFAULT_SETTINGS, applySettings, loadSettings, saveSettings, type Settings } from "../../game/settings";
 
 type SettingsPageProps = {
   onBack?: () => void;
@@ -33,19 +26,12 @@ export default function SettingsPage({ onBack }: SettingsPageProps) {
   useEffect(() => {
     setSettings(loadSettings());
     // Leaving without Apply puts the saved brightness and volume back
-    return () => {
-      applyBrightness(loadSettings().brightness);
-      applyMusicVolume(loadSettings());
-    };
+    return () => applySettings(loadSettings());
   }, []);
 
+  // Preview brightness and volume changes live
   useEffect(() => {
-    applyBrightness(settings.brightness);
-  }, [settings.brightness]);
-
-  // Preview volume changes live, like brightness
-  useEffect(() => {
-    applyMusicVolume(settings);
+    applySettings(settings);
   }, [settings]);
 
   function update(key: keyof Settings, value: number | string) {
@@ -119,17 +105,11 @@ export default function SettingsPage({ onBack }: SettingsPageProps) {
         </Panel>
 
         <Panel title="Gameplay">
-          {choices("Difficulty", "difficulty", ["Survivor", "Standard"])}
-          <p className="-mt-2 text-sm/[normal] text-muted">
-            Changes starting supplies, event severity, and how fast the horde adapts.
-          </p>
-          {choices("Text speed", "textSpeed", ["Slow", "Normal", "Instant"])}
           {choices("Confirm decisions", "confirmDecisions", ["Off", "On"])}
         </Panel>
 
         <Panel title="Display & Access">
           {slider("Brightness", "brightness")}
-          {choices("Text size", "textSize", ["Small", "Medium", "Large"])}
           {choices("Jumpscares", "jumpscares", ["Off", "On"])}
           <div className="-mt-2 flex items-center justify-between gap-4">
             <p className="text-sm/[normal] text-muted">

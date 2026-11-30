@@ -12,10 +12,9 @@ import {
   type OutcomeKind,
 } from "../../game/events";
 import { resolveNight, type ReportLine } from "../../game/night";
-import { TOTAL_DAYS } from "../../game/rules";
+import { TOTAL_DAYS, padDay } from "../../game/rules";
 import { STARTING_SUPPLIES, type Supplies } from "../../game/supplies";
 import { STARTING_SURVIVORS, isAlive, type Survivor } from "../../game/survivors";
-import Jumpscare from "../../components/Jumpscare";
 import DashboardPage from "./DashboardPage";
 import EndScreen from "./EndScreen";
 import EventModal, { type EventResult } from "./EventModal";
@@ -85,7 +84,13 @@ export default function Dashboard() {
   const gameOver = !anyoneAlive(survivors) || day >= TOTAL_DAYS;
 
   return (
-    <DashboardPage day={day} supplies={supplies} survivors={survivors} onBeginDay={beginDay}>
+    <DashboardPage
+      day={day}
+      supplies={supplies}
+      survivors={survivors}
+      onBeginDay={beginDay}
+      scares={phase.kind === "event" && !phase.result}
+    >
       {phase.kind === "event" && (
         <EventModal
           day={day}
@@ -108,12 +113,11 @@ export default function Dashboard() {
               ? "See how it ended"
               : gameOver
                 ? "Dawn breaks"
-                : `On to Day ${String(day + 1).padStart(2, "0")}`
+                : `On to Day ${padDay(day + 1)}`
           }
           onContinue={afterNight}
         />
       )}
-      <Jumpscare active={phase.kind !== "end"} />
       {phase.kind === "end" && (
         <EndScreen won={phase.won} day={day} survivors={survivors} results={results} onPlayAgain={playAgain} />
       )}

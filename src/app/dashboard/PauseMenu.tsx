@@ -3,8 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import Button from "../../components/Button";
-import { applyMusicVolume } from "../../game/music";
-import { applyBrightness, loadSettings, saveSettings, type Settings } from "../../game/settings";
+import { applySettings, loadSettings, saveSettings, type Settings } from "../../game/settings";
 import { BODY, BUTTON, CARD, LABEL, OVERLAY_SCALE } from "./Modal";
 
 const TITLE = "text-center font-display text-[length:calc(44*var(--t))] leading-[1.05]";
@@ -41,8 +40,7 @@ export default function PauseMenu({ onResume, onHowToPlay }: PauseMenuProps) {
     const next = { ...settings, [key]: value };
     setSettings(next);
     saveSettings(next);
-    if (key === "brightness") applyBrightness(Number(value));
-    else applyMusicVolume(next);
+    applySettings(next);
   }
 
   function slider(label: string, key: "masterVolume" | "brightness") {

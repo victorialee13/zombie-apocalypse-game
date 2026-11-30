@@ -1,5 +1,6 @@
 import Button from "../../components/Button";
 import type { ReportLine } from "../../game/night";
+import { padDay } from "../../game/rules";
 import { SUPPLY_IDS, SUPPLY_INFO, type Supplies } from "../../game/supplies";
 import Modal, { BUTTON, NOTE_TEXT } from "./Modal";
 import { FILL_TONE } from "./tones";
@@ -15,7 +16,7 @@ type NightModalProps = {
 
 export default function NightModal({ day, before, after, report, continueLabel, onContinue }: NightModalProps) {
   return (
-    <Modal width={640} label={`DAY ${String(day).padStart(2, "0")} · NIGHT`} title="Night falls">
+    <Modal width={640} label={`DAY ${padDay(day)} · NIGHT`} title="Night falls">
       <div className="grid grid-cols-4 gap-8 narrow:grid-cols-2">
         {SUPPLY_IDS.map((id) => {
           const change = after[id] - before[id];

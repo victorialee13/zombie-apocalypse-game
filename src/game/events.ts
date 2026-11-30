@@ -5,6 +5,7 @@ import {
   EVERYONE,
   LOW_HEALTH,
   clampHealth,
+  firstName,
   firstNameByRole,
   isAlive,
   type Status,
@@ -179,7 +180,7 @@ export function oddsFor(choice: Choice, survivors: Survivor[]) {
   let shift = 0;
   let note = "";
   if (lead && isAlive(lead)) {
-    const first = lead.name.split(" ")[0];
+    const first = firstName(lead);
     if (lead.status === "Healthy" && lead.health >= 60) {
       shift = LEAD_BONUS;
       note = `${first} is in good shape: +${LEAD_BONUS}% success`;

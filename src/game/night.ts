@@ -1,6 +1,6 @@
 import type { ColorStatus } from "./colors";
-import { applySupplyChange, usageAmount, type Supplies } from "./supplies";
-import { clampHealth, isAlive, type Survivor } from "./survivors";
+import { SUPPLY_INFO, applySupplyChange, usageAmount, type Supplies } from "./supplies";
+import { clampHealth, firstName, isAlive, type Survivor } from "./survivors";
 
 export const HUNGER_DAMAGE = 15;
 export const THIRST_DAMAGE = 20;
@@ -32,9 +32,12 @@ export function resolveNight(supplies: Supplies, survivors: Survivor[]): NightRe
   const untreated = patients.slice(treated.length);
   const untreatedStatus = new Map(untreated.map((s) => [s, s.status]));
 
-  const hungry = alive.slice(supplies.food);
-  const thirsty = alive.slice(supplies.water);
-  const recovered = alive.slice(0, supplies.food).filter((s) => s.status === "Hungry");
+  // How many survivors the stores can cover tonight; whoever is left over goes without
+  const fed = Math.floor(supplies.food / perSurvivor("food"));
+  const watered = Math.floor(supplies.water / perSurvivor("water"));
+  const hungry = alive.slice(fed);
+  const thirsty = alive.slice(watered);
+  const recovered = alive.slice(0, fed).filter((s) => s.status === "Hungry");
 
   for (const s of treated) s.status = "Healthy";
   for (const s of hungry) {
@@ -91,8 +94,9 @@ export function resolveNight(supplies: Supplies, survivors: Survivor[]): NightRe
   };
 }
 
-function firstName(s: Survivor) {
-  return s.name.split(" ")[0];
+function perSurvivor(id: "food" | "water") {
+  const { usage } = SUPPLY_INFO[id];
+  return usage.per === "day" ? usage.perSurvivor : 1;
 }
 
 function names(list: Survivor[], everyone: Survivor[]) {

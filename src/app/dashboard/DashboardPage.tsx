@@ -2,8 +2,9 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import Button from "../../components/Button";
+import Jumpscare from "../../components/Jumpscare";
 import type { ColorStatus } from "../../game/colors";
-import { TOTAL_DAYS } from "../../game/rules";
+import { TOTAL_DAYS, padDay } from "../../game/rules";
 import {
   SUPPLY_IDS,
   SUPPLY_INFO,
@@ -74,29 +75,6 @@ function Bar({ value, tone, thin }: { value: number; tone: ColorStatus; thin?: b
   );
 }
 
-function useDisableZoom() {
-  useEffect(() => {
-    const preventDefault = (e: Event) => e.preventDefault();
-    const onWheel = (e: WheelEvent) => {
-      if (e.ctrlKey) e.preventDefault();
-    };
-    const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && ["+", "=", "-", "_", "0"].includes(e.key)) {
-        e.preventDefault();
-      }
-    };
-
-    window.addEventListener("wheel", onWheel, { passive: false });
-    window.addEventListener("keydown", onKeyDown);
-    document.addEventListener("gesturestart", preventDefault);
-    return () => {
-      window.removeEventListener("wheel", onWheel);
-      window.removeEventListener("keydown", onKeyDown);
-      document.removeEventListener("gesturestart", preventDefault);
-    };
-  }, []);
-}
-
 // Same gear as the Figma mockup (Lucide "settings")
 function CogIcon() {
   return (
@@ -112,11 +90,11 @@ type DashboardPageProps = {
   supplies: Supplies;
   survivors: Survivor[];
   onBeginDay?: () => void;
+  scares?: boolean; // the player is picking an option, so a jumpscare may happen (never while paused)
   children?: ReactNode; // overlays like the day's event, rendered inside so they share the screen's scale
 };
 
-export default function DashboardPage({ day, supplies, survivors, onBeginDay, children }: DashboardPageProps) {
-  useDisableZoom();
+export default function DashboardPage({ day, supplies, survivors, onBeginDay, scares, children }: DashboardPageProps) {
   const [paused, setPaused] = useState(false);
   // Bumped by the pause menu's How to Play to replay the tutorial without leaving the run
   const [tutorialRuns, setTutorialRuns] = useState(0);
@@ -140,10 +118,10 @@ export default function DashboardPage({ day, supplies, survivors, onBeginDay, ch
    * class on this page count in design pixels, so p-20 is 20 design pixels.
    */
   return (
-    <div className="flex h-dvh touch-pan-x touch-pan-y flex-col overflow-hidden bg-vignette [--spacing:var(--u)] [--u:min(calc(100vw/1440),calc(100dvh/800))] compact:[--u:min(calc(100vw/800),calc(100dvh/480))] narrow:[--u:min(calc(100vw/390),calc(100dvh/750))]">
+    <div className="flex h-dvh flex-col overflow-hidden bg-vignette [--spacing:var(--u)] [--u:min(calc(100vw/1440),calc(100dvh/800))] compact:[--u:min(calc(100vw/800),calc(100dvh/480))] narrow:[--u:min(calc(100vw/390),calc(100dvh/750))]">
       <header className="flex shrink-0 items-center justify-between gap-16 border border-line bg-panel px-36 py-20 compact:px-12 compact:py-10">
         <div className="flex gap-[0.35em] font-display text-[length:calc(52*var(--u))] compact:text-[length:calc(26*var(--u))]">
-          <span>DAY {String(day).padStart(2, "0")}</span>
+          <span>DAY {padDay(day)}</span>
           <span className="text-muted">/ {TOTAL_DAYS}</span>
         </div>
 
@@ -281,6 +259,7 @@ export default function DashboardPage({ day, supplies, survivors, onBeginDay, ch
 
       <Onboarding survivors={survivors} onBeginDay={onBeginDay} replay={tutorialRuns} />
       {children}
+      <Jumpscare active={!!scares && !paused} />
       {paused && (
         <PauseMenu
           onResume={() => setPaused(false)}

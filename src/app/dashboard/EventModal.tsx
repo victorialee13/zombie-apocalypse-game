@@ -3,10 +3,10 @@
 import { useState } from "react";
 import Button from "../../components/Button";
 import type { ColorStatus } from "../../game/colors";
+import { padDay } from "../../game/rules";
 import {
   OUTCOME_KIND,
   isAvailable,
-  leadOf,
   oddsFor,
   totalEffects,
   type Choice,
@@ -114,7 +114,7 @@ export default function EventModal({
 }: EventModalProps) {
   const [confirmFirst] = useState(() => loadSettings().confirmDecisions === "On");
   const [selected, setSelected] = useState<number | null>(null);
-  const dayLabel = `DAY ${String(day).padStart(2, "0")}`;
+  const dayLabel = `DAY ${padDay(day)}`;
 
   if (result) {
     const kind = OUTCOME_KIND[result.outcome.kind];
@@ -191,7 +191,7 @@ export default function EventModal({
                 </div>
               ) : (
                 <span className="mt-auto pt-4 text-[length:calc(13*var(--t))] text-blood">
-                  {leadOf(choice, survivors)?.name.split(" ")[0] ?? `The ${choice.lead?.toLowerCase()}`} is dead.
+                  {firstNameByRole(survivors, choice.lead ?? "")} is dead.
                 </span>
               )}
             </button>

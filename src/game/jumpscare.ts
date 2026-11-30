@@ -1,8 +1,9 @@
 import type { Settings } from "./settings";
 
-// Random wait between jumpscares while playing, in milliseconds
-export const MIN_DELAY = 25_000;
-export const MAX_DELAY = 70_000;
+// Each time the player is picking an option, there's this chance of one scare, a few seconds in
+export const SCARE_CHANCE = 0.35;
+export const MIN_DELAY = 2_000;
+export const MAX_DELAY = 8_000;
 export const DURATION = 1400;
 export const PEEK_DURATION = 3000; // the corner peek used when jumpscares are off
 
