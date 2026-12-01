@@ -36,6 +36,18 @@ describe("balance", () => {
   });
 
   it("rewards thinking: a thoughtful player wins far more often than random clicking", () => {
-    expect(strategic.winRate - random.winRate).toBeGreaterThan(0.25);
+    expect(strategic.winRate - random.winRate).toBeGreaterThan(0.5);
+  });
+
+  it("lets a thoughtful player usually win", () => {
+    expect(strategic.winRate).toBeGreaterThanOrEqual(0.7);
+  });
+
+  it("brings most of the shelter through when played well", () => {
+    expect(strategic.avgAlive).toBeGreaterThanOrEqual(6);
+  });
+
+  it("rarely lets random clicking win", () => {
+    expect(random.winRate).toBeLessThanOrEqual(0.22);
   });
 });

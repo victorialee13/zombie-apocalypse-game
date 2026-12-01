@@ -29,7 +29,7 @@ export const STARTING_SUPPLIES: Supplies = {
   food: 18,
   water: 24,
   medicine: 3,
-  ammo: 42,
+  ammo: 52,
 };
 
 

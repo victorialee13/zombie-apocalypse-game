@@ -10,9 +10,8 @@ export const REST_HEAL = 5;
 
 // The horde grows every night: holding the walls takes more rounds, and a breach hurts more
 const HORDE_SIZES = ["A few stragglers", "A small pack", "A crowd", "A large crowd", "A swarm", "A huge swarm", "The whole horde"];
-const BREACH_DAMAGE = 15;
-const BREACH_GROWTH = 4;
-const AMMO_GROWTH = 1.5;
+// Tuned with the run simulator (balance.test.ts) so careful play usually survives and random play rarely does
+export const HORDE_TUNING = { breachDamage: 18, breachGrowth: 16, ammoGrowth: 1 };
 
 export type Horde = { size: string; ammo: number; breachDamage: number };
 
@@ -20,8 +19,8 @@ export function hordeFor(night: number): Horde {
   const grown = night - 1;
   return {
     size: HORDE_SIZES[Math.min(grown, HORDE_SIZES.length - 1)],
-    ammo: usageAmount("ammo", 0) + Math.floor(grown * AMMO_GROWTH),
-    breachDamage: BREACH_DAMAGE + grown * BREACH_GROWTH,
+    ammo: usageAmount("ammo", 0) + Math.floor(grown * HORDE_TUNING.ammoGrowth),
+    breachDamage: HORDE_TUNING.breachDamage + grown * HORDE_TUNING.breachGrowth,
   };
 }
 
