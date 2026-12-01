@@ -12,6 +12,7 @@ import {
   type OutcomeKind,
 } from "../../game/events";
 import { needsRationing, resolveNight, type RationPlan, type ReportLine } from "../../game/night";
+import { recordRun, type RunRecord } from "../../game/records";
 import { TOTAL_DAYS, padDay } from "../../game/rules";
 import { STARTING_SUPPLIES, type Supplies } from "../../game/supplies";
 import { STARTING_SURVIVORS, isAlive, type Survivor } from "../../game/survivors";
@@ -29,7 +30,7 @@ type Phase =
   | { kind: "event"; event: DayEvent; result: EventResult | null }
   | { kind: "ration" }
   | { kind: "night"; before: Supplies; report: ReportLine[] }
-  | { kind: "end"; won: boolean };
+  | { kind: "end"; won: boolean; best: RunRecord; isNewBest: boolean };
 
 const anyoneAlive = (survivors: Survivor[]) => survivors.some(isAlive);
 
@@ -62,8 +63,19 @@ export default function Dashboard() {
     setPhase({ kind: "event", event, result: { choice, outcome } });
   }
 
+  // Records the run here, once, rather than in the end screen, which can render more than once
+  function endGame(won: boolean) {
+    const { best, isNewBest } = recordRun({
+      saved: survivors.filter(isAlive).length,
+      total: survivors.length,
+      daysSurvived: won ? TOTAL_DAYS : day - 1,
+      won,
+    });
+    setPhase({ kind: "end", won, best, isNewBest });
+  }
+
   function nightFalls() {
-    if (!anyoneAlive(survivors)) return setPhase({ kind: "end", won: false });
+    if (!anyoneAlive(survivors)) return endGame(false);
     if (needsRationing(supplies, survivors)) return setPhase({ kind: "ration" });
     resolve();
   }
@@ -77,8 +89,8 @@ export default function Dashboard() {
 
   // The game stops after the last night: either everyone is gone or the shelter made it
   function afterNight() {
-    if (!anyoneAlive(survivors)) return setPhase({ kind: "end", won: false });
-    if (day >= TOTAL_DAYS) return setPhase({ kind: "end", won: true });
+    if (!anyoneAlive(survivors)) return endGame(false);
+    if (day >= TOTAL_DAYS) return endGame(true);
     setDay(day + 1);
     setPhase({ kind: "dashboard" });
   }
@@ -147,7 +159,15 @@ export default function Dashboard() {
         />
       )}
       {phase.kind === "end" && (
-        <EndScreen won={phase.won} day={day} survivors={survivors} results={results} onPlayAgain={playAgain} />
+        <EndScreen
+          won={phase.won}
+          day={day}
+          survivors={survivors}
+          results={results}
+          best={phase.best}
+          isNewBest={phase.isNewBest}
+          onPlayAgain={playAgain}
+        />
       )}
     </DashboardPage>
   );

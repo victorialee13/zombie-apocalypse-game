@@ -1,3 +1,4 @@
+import BestRun from "../components/BestRun";
 import Button from "../components/Button";
 import FullscreenButton from "../components/FullscreenButton";
 
@@ -28,6 +29,7 @@ export default function LandingPage() {
           Settings
         </Button>
       </nav>
+      <BestRun />
 
       <div className="mt-[29px] flex h-[38px] w-[490px] max-w-full items-center gap-2.5 overflow-hidden rounded border border-blood/50 bg-black/45 px-4 text-[13px] whitespace-nowrap text-muted">
         <span className="size-[9px] shrink-0 animate-live-pulse rounded-full bg-blood" />

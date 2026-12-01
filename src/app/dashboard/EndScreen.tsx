@@ -1,6 +1,7 @@
 import Button from "../../components/Button";
 import type { ColorStatus } from "../../game/colors";
 import type { OutcomeKind } from "../../game/events";
+import { describeRun, type RunRecord } from "../../game/records";
 import { TOTAL_DAYS, padDay } from "../../game/rules";
 import { isAlive, type Survivor } from "../../game/survivors";
 import Modal, { BODY, BUTTON, NOTE_TEXT } from "./Modal";
@@ -28,10 +29,12 @@ type EndScreenProps = {
   day: number;
   survivors: Survivor[];
   results: OutcomeKind[];
+  best: RunRecord;
+  isNewBest: boolean;
   onPlayAgain: () => void;
 };
 
-export default function EndScreen({ won, day, survivors, results, onPlayAgain }: EndScreenProps) {
+export default function EndScreen({ won, day, survivors, results, best, isNewBest, onPlayAgain }: EndScreenProps) {
   const alive = survivors.filter(isAlive);
   const successes = results.filter((kind) => kind === "success").length;
 
@@ -52,6 +55,10 @@ export default function EndScreen({ won, day, survivors, results, onPlayAgain }:
         <Stat label="Survivors saved" value={`${alive.length} / ${survivors.length}`} tone={alive.length > 0 ? "green" : "red"} />
         <Stat label="Successful calls" value={`${successes} / ${results.length}`} tone="amber" />
       </div>
+
+      <p className={`font-label text-[length:calc(13*var(--t))] tracking-[0.08em] ${isNewBest ? "text-green" : "text-muted"}`}>
+        {isNewBest ? "★ NEW BEST RUN" : `YOUR BEST: ${describeRun(best).toUpperCase()}`}
+      </p>
 
       <div className="flex flex-wrap gap-6">
         {survivors.map((s) => (
