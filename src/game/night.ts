@@ -107,7 +107,8 @@ export function resolveNight(
   for (const s of treated) s.status = "Healthy";
   for (const s of hungry) {
     hurt(s, HUNGER_DAMAGE);
-    s.status = "Hungry";
+    // Sickness and injuries outrank hunger, so skipping a meal never cures them
+    if (!untreatedStatus.has(s)) s.status = "Hungry";
   }
   for (const s of thirsty) hurt(s, THIRST_DAMAGE);
   for (const s of recovered) s.status = "Healthy";
