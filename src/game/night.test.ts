@@ -4,6 +4,7 @@ import {
   REST_HEAL,
   THIRST_DAMAGE,
   UNTREATED_DAMAGE,
+  breachDamage,
   hordeFor,
   needsRationing,
   rationNeeds,
@@ -147,12 +148,31 @@ describe("resolveNight: the horde", () => {
     expect(byId(night.survivors, "ana").health).toBe(80 + REST_HEAL);
   });
 
-  it("hurts everyone by tonight's breach damage when ammo runs short", () => {
-    const night = resolveNight(4, { ...plenty, ammo: 1 }, [survivor("ana"), survivor("ben")]);
+  it("hurts everyone by tonight's full breach damage when there is no ammo at all", () => {
+    const night = resolveNight(4, { ...plenty, ammo: 0 }, [survivor("ana"), survivor("ben")]);
 
     expect(byId(night.survivors, "ana").health).toBe(80 + REST_HEAL - hordeFor(4).breachDamage);
     expect(byId(night.survivors, "ben").health).toBe(80 + REST_HEAL - hordeFor(4).breachDamage);
     expect(night.supplies.ammo).toBe(0);
+  });
+
+  it("fires every round it has when short, and only the gap gets through", () => {
+    const horde = hordeFor(4);
+    const short = horde.ammo - 2;
+
+    const night = resolveNight(4, { ...plenty, ammo: short }, [survivor("ana", { health: 100 })]);
+
+    expect(night.supplies.ammo).toBe(0);
+    expect(byId(night.survivors, "ana").health).toBe(100 - Math.ceil((horde.breachDamage * 2) / horde.ammo));
+  });
+
+  it("does less damage the more rounds were fired", () => {
+    expect(breachDamage(4, hordeFor(4).ammo - 1)).toBeLessThan(breachDamage(4, 1));
+    expect(breachDamage(4, 1)).toBeLessThan(breachDamage(4, 0));
+  });
+
+  it("does no damage once tonight's rounds are covered", () => {
+    expect(breachDamage(4, hordeFor(4).ammo)).toBe(0);
   });
 
   it("grows stronger every night", () => {

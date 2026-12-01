@@ -1,5 +1,5 @@
 import type { ColorStatus } from "./colors";
-import { applySupplyChange, usageAmount, type Supplies } from "./supplies";
+import { applySupplyChange, formatAmount, usageAmount, type Supplies } from "./supplies";
 import { clampHealth, firstName, isAlive, type Survivor } from "./survivors";
 
 export const HUNGER_DAMAGE = 15;
@@ -23,6 +23,13 @@ export function hordeFor(night: number): Horde {
     ammo: usageAmount("ammo", 0) + Math.floor(grown * AMMO_GROWTH),
     breachDamage: BREACH_DAMAGE + grown * BREACH_GROWTH,
   };
+}
+
+// Every round fired holds back part of the horde, so being a little short only lets a little through
+export function breachDamage(night: number, ammo: number) {
+  const horde = hordeFor(night);
+  const missing = Math.max(0, horde.ammo - ammo);
+  return Math.ceil((horde.breachDamage * missing) / horde.ammo);
 }
 
 export type ReportLine = { tone: ColorStatus; text: string };
@@ -142,13 +149,15 @@ export function resolveNight(
 
   const horde = hordeFor(night);
   const ammoNeeded = horde.ammo;
-  if (supplies.ammo >= ammoNeeded) {
+  const breach = breachDamage(night, supplies.ammo);
+  if (breach === 0) {
     report.push({ tone: "green", text: `${horde.size} hit the walls after dark. ${ammoNeeded} rounds held them off.` });
   } else {
-    for (const s of alive) hurt(s, horde.breachDamage);
+    for (const s of alive) hurt(s, breach);
+    const fired = supplies.ammo > 0 ? `Your last ${formatAmount("ammo", supplies.ammo)} held some back, but` : "With no ammo left,";
     report.push({
       tone: "red",
-      text: `${horde.size} hit the walls and you didn’t have the ${ammoNeeded} rounds to hold them. They broke through before you drove them back (−${horde.breachDamage} health to everyone).`,
+      text: `${horde.size} hit the walls, and it took ${ammoNeeded} rounds to hold them. ${fired} they broke through before you drove them back (−${breach} health to everyone).`,
     });
   }
 
