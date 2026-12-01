@@ -174,6 +174,8 @@ export default function EventModal({
           const available = isAvailable(choice, survivors);
           const { outcomes, note } = oddsFor(choice, survivors);
           const best = outcomes.find((o) => o.kind === "success") ?? outcomes[0];
+          // A choice with one outcome always ends the same way, whatever that outcome is called
+          const certainEffects = outcomes.length === 1 ? describeEffects(outcomes[0], survivors) : [];
           // The worst way it can go, so the risk is as visible as the reward
           const worst = outcomes.find((o) => o.kind === "failure") ?? outcomes.find((o) => o.kind === "mixed");
           const worstEffects = worst && worst !== best ? describeEffects(worst, survivors) : [];
@@ -215,11 +217,19 @@ export default function EventModal({
                       <Chips effects={cost} />
                     </div>
                   )}
-                  {best.kind === "success" && (
+                  {certainEffects.length > 0 ? (
                     <div className="flex flex-col gap-4">
-                      <span className={SMALL_LABEL}>IF IT GOES WELL</span>
-                      <Chips effects={describeEffects(best, survivors)} />
+                      <span className={SMALL_LABEL}>RESULT</span>
+                      <Chips effects={certainEffects} />
                     </div>
+                  ) : (
+                    outcomes.length > 1 &&
+                    best.kind === "success" && (
+                      <div className="flex flex-col gap-4">
+                        <span className={SMALL_LABEL}>IF IT GOES WELL</span>
+                        <Chips effects={describeEffects(best, survivors)} />
+                      </div>
+                    )
                   )}
                   {worstEffects.length > 0 && (
                     <div className="flex flex-col gap-4">
