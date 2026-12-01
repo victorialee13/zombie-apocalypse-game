@@ -5,7 +5,7 @@ import Button from "../../components/Button";
 import FullscreenButton from "../../components/FullscreenButton";
 import Jumpscare from "../../components/Jumpscare";
 import type { ColorStatus } from "../../game/colors";
-import { hordeFor } from "../../game/night";
+import { breachDamage, hordeFor, nightsCovered } from "../../game/night";
 import { TOTAL_DAYS, padDay } from "../../game/rules";
 import {
   SUPPLY_IDS,
@@ -39,11 +39,11 @@ function percent(value: number, max: number) {
 
 function describeSupply(id: SupplyId, amount: number, aliveCount: number, day: number) {
   const info = SUPPLY_INFO[id];
+  if (id === "ammo") return describeAmmo(amount, day);
+
   const low = isLow(id, amount);
-  // The horde grows nightly, so ammo shows what tonight's raid will take
-  const perUse = id === "ammo" ? hordeFor(day).ammo : usageAmount(id, aliveCount);
+  const perUse = usageAmount(id, aliveCount);
   const per = info.usage.per;
-  const color: ColorStatus = low ? "red" : info.color;
 
   let note = "";
   if (low) {
@@ -56,11 +56,31 @@ function describeSupply(id: SupplyId, amount: number, aliveCount: number, day: n
   return {
     name: info.name,
     amountText: formatAmount(id, amount),
-    color,
+    color: (low ? "red" : info.color) as ColorStatus,
     fill: percent(amount, info.capacity),
     note,
     low,
     usageText: `−${perUse} / ${per}`,
+  };
+}
+
+// The horde grows nightly, so ammo is measured against tonight's raid and the nights after it
+function describeAmmo(amount: number, day: number) {
+  const info = SUPPLY_INFO.ammo;
+  const needed = hordeFor(day).ammo;
+  const short = amount < needed;
+  const nights = nightsCovered(day, amount);
+
+  return {
+    name: info.name,
+    amountText: formatAmount("ammo", amount),
+    color: (short || isLow("ammo", amount) ? "red" : info.color) as ColorStatus,
+    fill: percent(amount, info.capacity),
+    note: short
+      ? `${needed - amount} short · −${breachDamage(day, amount)} to all`
+      : `Holds ${nights} night${nights === 1 ? "" : "s"}`,
+    low: short,
+    usageText: `−${needed} tonight`,
   };
 }
 

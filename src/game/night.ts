@@ -1,4 +1,5 @@
 import type { ColorStatus } from "./colors";
+import { TOTAL_DAYS } from "./rules";
 import { applySupplyChange, formatAmount, usageAmount, type Supplies } from "./supplies";
 import { clampHealth, firstName, isAlive, type Survivor } from "./survivors";
 
@@ -29,6 +30,16 @@ export function breachDamage(night: number, ammo: number) {
   const horde = hordeFor(night);
   const missing = Math.max(0, horde.ammo - ammo);
   return Math.ceil((horde.breachDamage * missing) / horde.ammo);
+}
+
+// How many nights in a row, starting tonight, the ammo holds the walls without a breach
+export function nightsCovered(night: number, ammo: number) {
+  let covered = 0;
+  for (let n = night; n <= TOTAL_DAYS && ammo >= hordeFor(n).ammo; n++) {
+    ammo -= hordeFor(n).ammo;
+    covered++;
+  }
+  return covered;
 }
 
 export type ReportLine = { tone: ColorStatus; text: string };

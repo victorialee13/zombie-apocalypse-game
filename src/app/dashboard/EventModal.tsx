@@ -174,7 +174,12 @@ export default function EventModal({
           const available = isAvailable(choice, survivors);
           const { outcomes, note } = oddsFor(choice, survivors);
           const best = outcomes.find((o) => o.kind === "success") ?? outcomes[0];
+          // The worst way it can go, so the risk is as visible as the reward
+          const worst = outcomes.find((o) => o.kind === "failure") ?? outcomes.find((o) => o.kind === "mixed");
+          const worstEffects = worst && worst !== best ? describeEffects(worst, survivors) : [];
           const cost = describeEffects({ supplies: choice.cost }, survivors);
+          const changesNothing =
+            cost.length === 0 && outcomes.every((o) => describeEffects(o, survivors).length === 0);
           return (
             <button
               key={choice.title}
@@ -216,6 +221,13 @@ export default function EventModal({
                       <Chips effects={describeEffects(best, survivors)} />
                     </div>
                   )}
+                  {worstEffects.length > 0 && (
+                    <div className="flex flex-col gap-4">
+                      <span className={SMALL_LABEL}>IF IT GOES BADLY</span>
+                      <Chips effects={worstEffects} />
+                    </div>
+                  )}
+                  {changesNothing && <span className={NOTE_TEXT}>Nothing gained, nothing lost.</span>}
                   <Odds outcomes={outcomes} />
                   {note && <span className={`${NOTE_TEXT} text-[length:calc(12*var(--t))]`}>{note}</span>}
                 </div>

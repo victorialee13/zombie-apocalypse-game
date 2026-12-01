@@ -7,6 +7,7 @@ import {
   breachDamage,
   hordeFor,
   needsRationing,
+  nightsCovered,
   rationNeeds,
   resolveNight,
   rosterOrderPlan,
@@ -173,6 +174,18 @@ describe("resolveNight: the horde", () => {
 
   it("does no damage once tonight's rounds are covered", () => {
     expect(breachDamage(4, hordeFor(4).ammo)).toBe(0);
+  });
+
+  it("counts how many nights in a row the ammo will fully hold, as the horde grows", () => {
+    const firstTwo = hordeFor(1).ammo + hordeFor(2).ammo;
+
+    expect(nightsCovered(1, firstTwo)).toBe(2);
+    expect(nightsCovered(1, firstTwo - 1)).toBe(1);
+    expect(nightsCovered(1, 0)).toBe(0);
+  });
+
+  it("never counts past the last night", () => {
+    expect(nightsCovered(7, 999)).toBe(1);
   });
 
   it("grows stronger every night", () => {
