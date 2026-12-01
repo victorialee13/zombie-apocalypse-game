@@ -5,6 +5,8 @@ import { clampHealth, firstName, isAlive, type Survivor } from "./survivors";
 export const HUNGER_DAMAGE = 15;
 export const THIRST_DAMAGE = 20;
 export const UNTREATED_DAMAGE = 10;
+// A full meal, water and no untreated wounds lets someone recover a little overnight
+export const REST_HEAL = 5;
 
 // The horde grows every night: holding the walls takes more rounds, and a breach hurts more
 const HORDE_SIZES = ["A few stragglers", "A small pack", "A crowd", "A large crowd", "A swarm", "A huge swarm", "The whole horde"];
@@ -103,6 +105,7 @@ export function resolveNight(
   const watered = alive.filter(gets("water"));
   const thirsty = alive.filter(goesWithout("water"));
   const recovered = fed.filter((s) => s.status === "Hungry");
+  const rested = fed.filter((s) => watered.includes(s) && !untreatedStatus.has(s));
 
   for (const s of treated) s.status = "Healthy";
   for (const s of hungry) {
@@ -113,6 +116,7 @@ export function resolveNight(
   for (const s of thirsty) hurt(s, THIRST_DAMAGE);
   for (const s of recovered) s.status = "Healthy";
   for (const s of untreated) hurt(s, UNTREATED_DAMAGE);
+  for (const s of rested) hurt(s, -REST_HEAL);
 
   if (hungry.length > 0) {
     report.push({ tone: "red", text: `Food ran out. ${names(hungry, alive)} went without (−${HUNGER_DAMAGE} health).` });
@@ -122,6 +126,9 @@ export function resolveNight(
   }
   for (const s of recovered) {
     report.push({ tone: "green", text: `${firstName(s)} finally ate and is back on their feet.` });
+  }
+  if (rested.length > 0) {
+    report.push({ tone: "green", text: `${names(rested, alive)} ate, drank and rested (+${REST_HEAL} health).` });
   }
   for (const s of treated) {
     report.push({ tone: "green", text: `${firstName(s)} was treated with a medicine kit.` });

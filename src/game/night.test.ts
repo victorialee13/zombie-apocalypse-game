@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   HUNGER_DAMAGE,
+  REST_HEAL,
   THIRST_DAMAGE,
   UNTREATED_DAMAGE,
   hordeFor,
@@ -41,7 +42,7 @@ describe("resolveNight: food and water", () => {
 
     expect(byId(night.survivors, "ben").health).toBe(80 - HUNGER_DAMAGE);
     expect(byId(night.survivors, "ben").status).toBe("Hungry");
-    expect(byId(night.survivors, "ana").health).toBe(80);
+    expect(byId(night.survivors, "ana").health).toBe(80 + REST_HEAL);
   });
 
   it("hurts the survivors the plan leaves without water", () => {
@@ -65,6 +66,42 @@ describe("resolveNight: food and water", () => {
 
     expect(night.supplies.food).toBe(49);
     expect(night.supplies.water).toBe(49);
+  });
+});
+
+describe("resolveNight: rest", () => {
+  it("heals a survivor who eats and drinks", () => {
+    const night = resolveNight(1, plenty, [survivor("ana", { health: 50 })]);
+
+    expect(byId(night.survivors, "ana").health).toBe(50 + REST_HEAL);
+  });
+
+  it("never heals past 100", () => {
+    const night = resolveNight(1, plenty, [survivor("ana", { health: 98 })]);
+
+    expect(byId(night.survivors, "ana").health).toBe(100);
+  });
+
+  it("doesn't heal a survivor who goes hungry", () => {
+    const plan = { food: [], water: ["ana"], medicine: [] };
+
+    const night = resolveNight(1, { ...plenty, food: 0 }, [survivor("ana", { health: 50 })], plan);
+
+    expect(byId(night.survivors, "ana").health).toBe(50 - HUNGER_DAMAGE);
+  });
+
+  it("doesn't heal a patient left without a kit", () => {
+    const plan = { food: ["ana"], water: ["ana"], medicine: [] };
+
+    const night = resolveNight(1, plenty, [survivor("ana", { health: 50, status: "Sick" })], plan);
+
+    expect(byId(night.survivors, "ana").health).toBe(50 - UNTREATED_DAMAGE);
+  });
+
+  it("heals a patient who is treated, fed and watered", () => {
+    const night = resolveNight(1, plenty, [survivor("ana", { health: 50, status: "Injured" })]);
+
+    expect(byId(night.survivors, "ana").health).toBe(50 + REST_HEAL);
   });
 });
 
@@ -107,14 +144,14 @@ describe("resolveNight: the horde", () => {
     const night = resolveNight(3, plenty, [survivor("ana")]);
 
     expect(night.supplies.ammo).toBe(76 - hordeFor(3).ammo);
-    expect(byId(night.survivors, "ana").health).toBe(80);
+    expect(byId(night.survivors, "ana").health).toBe(80 + REST_HEAL);
   });
 
   it("hurts everyone by tonight's breach damage when ammo runs short", () => {
     const night = resolveNight(4, { ...plenty, ammo: 1 }, [survivor("ana"), survivor("ben")]);
 
-    expect(byId(night.survivors, "ana").health).toBe(80 - hordeFor(4).breachDamage);
-    expect(byId(night.survivors, "ben").health).toBe(80 - hordeFor(4).breachDamage);
+    expect(byId(night.survivors, "ana").health).toBe(80 + REST_HEAL - hordeFor(4).breachDamage);
+    expect(byId(night.survivors, "ben").health).toBe(80 + REST_HEAL - hordeFor(4).breachDamage);
     expect(night.supplies.ammo).toBe(0);
   });
 
